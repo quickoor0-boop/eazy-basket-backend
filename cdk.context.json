@@ -1,0 +1,4 @@
+{
+  "@aws-cdk/core:validateAgainstDefaultRules": false,
+  "@aws-cdk/core:suppressTemplateIndentation": true
+}
