@@ -4,37 +4,14 @@ import { DynamoDBDocumentClient, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 export const handler = async (event: any) => {
-  // Function URL sends JSON in event.body
-  let payload = event;
-  if (event.body) {
-    try {
-      payload = JSON.parse(event.body);
-    } catch {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ok: false, error: 'Invalid JSON body' }),
-      };
-    }
-  }
-
-  const { orderId, itemsJson, grandTotal } = payload;
+  const { orderId, itemsJson, grandTotal } = event.arguments || event;
   const orderTable = process.env.ORDER_TABLE_NAME!;
   const productTable = process.env.PRODUCT_TABLE_NAME!;
-
-  if (!orderId || !itemsJson) {
-    return {
-      statusCode: 400,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ok: false, error: 'orderId and itemsJson are required' }),
-    };
-  }
 
   const items = JSON.parse(itemsJson || '[]');
   const updated: { id: string; qty: number }[] = [];
 
   try {
-    // Atomic stock deduction
     for (const it of items) {
       const productId = it.productId;
       const qty = Number(it.quantity || 1);
@@ -52,7 +29,6 @@ export const handler = async (event: any) => {
       updated.push({ id: productId, qty });
     }
 
-    // Mark order confirmed
     await ddb.send(
       new UpdateCommand({
         TableName: orderTable,
@@ -67,17 +43,8 @@ export const handler = async (event: any) => {
     );
 
     const coins = Math.round(Number(grandTotal || 0) * 0.02);
-
-    return {
-      statusCode: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      },
-      body: JSON.stringify({ ok: true, coinsEarned: coins }),
-    };
+    return `OK|COINS:${coins}`;
   } catch (err: any) {
-    // Rollback any stock already deducted
     for (const u of updated) {
       try {
         await ddb.send(
@@ -90,17 +57,6 @@ export const handler = async (event: any) => {
         );
       } catch {}
     }
-
-    return {
-      statusCode: 409,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      },
-      body: JSON.stringify({
-        ok: false,
-        error: err?.message || 'Atomic stock deduction failed',
-      }),
-    };
+    throw new Error(err?.message || 'Atomic stock deduction failed');
   }
 };
