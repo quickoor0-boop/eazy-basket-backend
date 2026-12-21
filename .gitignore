@@ -2,4 +2,3 @@ node_modules/
 cdk.out/
 .amplify/
 *.log
-amplify_outputs.json
