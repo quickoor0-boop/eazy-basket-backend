@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "mkdir -p .amplify && echo '<h1>Eazy Basket Backend API</h1>' > .amplify/index.html"
   },
   "keywords": [],
   "author": "",
