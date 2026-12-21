@@ -11,6 +11,14 @@ const backend = defineBackend({
   processOrder,
 });
 
+// ✅ Enable USER_PASSWORD_AUTH flow on the Cognito App Client
+backend.auth.resources.cfnResources.cfnUserPoolClient.explicitAuthFlows = [
+  'ALLOW_USER_PASSWORD_AUTH',
+  'ALLOW_USER_SRP_AUTH',
+  'ALLOW_USER_AUTH',
+  'ALLOW_REFRESH_TOKEN_AUTH',
+];
+
 const orderTable = backend.data.resources.tables['Order'];
 const productTable = backend.data.resources.tables['Product'];
 
