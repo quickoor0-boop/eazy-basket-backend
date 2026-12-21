@@ -4,9 +4,15 @@ import { DynamoDBDocumentClient, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 
 export const handler = async (event: any) => {
-  const { orderId, itemsJson, grandTotal } = event.arguments || event;
+  const payload = event.arguments || event;
+  const { orderId, itemsJson, grandTotal } = payload;
+
   const orderTable = process.env.ORDER_TABLE_NAME!;
   const productTable = process.env.PRODUCT_TABLE_NAME!;
+
+  if (!orderId || !itemsJson) {
+    throw new Error('orderId and itemsJson are required');
+  }
 
   const items = JSON.parse(itemsJson || '[]');
   const updated: { id: string; qty: number }[] = [];
