@@ -26,6 +26,15 @@ const schema = a.schema({
     'ADS',
   ]),
 
+  BookingStatus: a.enum([
+    'ENQUIRY',
+    'QUOTED',
+    'CONFIRMED',
+    'IN_PROGRESS',
+    'COMPLETED',
+    'CANCELLED',
+  ]),
+
   Vertical: a
     .model({
       code: a.ref('VerticalType'),
@@ -67,6 +76,48 @@ const schema = a.schema({
       isActive: a.boolean().default(true),
     })
     .authorization((allow) => [allow.publicApiKey().to(['read', 'create', 'update', 'delete'])]),
+  Booking: a
+    .model({
+      bookingNumber: a.string().required(),
+      vertical: a.ref('VerticalType').required(),
+      listingId: a.string(),
+      storeId: a.string(),
+      customerName: a.string().required(),
+      phoneNumber: a.string().required(),
+      addressOrLocation: a.string().required(),
+      pincode: a.string(),
+      scheduledDate: a.string(),
+      notes: a.string(),
+      metadataJson: a.string(), // e.g. {"bhk":"2BHK","km":12,"workers":2}
+      estimatedAmount: a.float().default(0),
+      finalAmount: a.float().default(0),
+      status: a.ref('BookingStatus'),
+      assignedPartnerId: a.string(),
+      assignedPartnerName: a.string(),
+      paymentStatus: a.string().default('PENDING'),
+      otp: a.string(),
+    })
+    .authorization((allow) => [
+      allow.publicApiKey().to(['create', 'read', 'update']),
+    ]),
+
+  VendorSettlement: a
+    .model({
+      orderOrBookingId: a.string().required(),
+      referenceNumber: a.string(),
+      vendorStoreId: a.string(),
+      vendorName: a.string(),
+      grossAmount: a.float().required(),
+      commissionPercent: a.float().default(10),
+      commissionAmount: a.float().required(),
+      payoutAmount: a.float().required(),
+      status: a.string().default('PENDING'), // PENDING | PAID
+      payoutRef: a.string(),
+      periodLabel: a.string(),
+    })
+    .authorization((allow) => [
+      allow.publicApiKey().to(['create', 'read', 'update', 'delete']),
+    ]),
 
   Product: a
     .model({
